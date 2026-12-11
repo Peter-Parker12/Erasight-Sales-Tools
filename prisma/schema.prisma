@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Roles are stored as strings ("ADMIN" | "AGENT") because SQLite has no enums.
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         String    @default("AGENT")
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  documents    Document[]
+  scenarios    Scenario[]
+  leads        Lead[]    @relation("LeadOwner")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+// Mirror of Twenty's `courses` object. Twenty is the source of truth for names.
+model Course {
+  id          String     @id @default(cuid())
+  twentyId    String     @unique
+  name        String
+  description String     @default("")
+  startDate   String?
+  endDate     String?
+  syncedAt    DateTime
+  documents   Document[]
+  scenarios   Scenario[]
+  leads       Lead[]
+}
+
+model Document {
+  id            String   @id @default(cuid())
+  courseId      String
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title         String
+  fileName      String
+  filePath      String
+  mimeType      String
+  extractedText String   @default("")
+  uploadedById  String
+  uploadedBy    User     @relation(fields: [uploadedById], references: [id])
+  createdAt     DateTime @default(now())
+}
+
+model Scenario {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  body        String   @default("")
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Admin-editable configuration. Secret values are encrypted (see lib/secrets.ts).
+model AppSetting {
+  key       String   @id
+  value     String
+  secret    Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+// B2C lead. Only the fields we agreed on: name, email, phone, source, channel, course, leadType.
+model Lead {
+  id         String   @id @default(cuid())
+  name       String
+  email      String?
+  phone      String   // E.164, e.g. +84338363418
+  source     String?  // raw Twenty select value, see lib/crm-labels.ts
+  channel    String?  // raw Twenty select value
+  leadType   String?  // raw Twenty select value
+  ownerId    String
+  owner      User     @relation("LeadOwner", fields: [ownerId], references: [id])
+  courses    Course[]
+  twentyId   String?  @unique
+  syncStatus String   @default("LOCAL") // LOCAL | SYNCED | ERROR
+  syncError  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
