@@ -1,0 +1,26 @@
+# Erasight Sales Tools: Next.js app with SQLite (Prisma) and files in the shared Garage storage.
+FROM node:22-bookworm-slim AS base
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Install all dependencies (the build needs dev tools; the runtime keeps them so prisma CLI works).
+FROM base AS deps
+COPY package.json ./
+COPY prisma ./prisma
+RUN npm install
+
+FROM base AS build
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npm run build
+
+FROM base AS run
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
+COPY package.json next.config.mjs ./
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=build /app/.next ./.next
+COPY --from=build /app/prisma ./prisma
+COPY docker-entrypoint.sh ./
+RUN chmod +x docker-entrypoint.sh
+EXPOSE 3000
+ENTRYPOINT ["./docker-entrypoint.sh"]

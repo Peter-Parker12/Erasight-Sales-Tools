@@ -1,0 +1,28 @@
+# Sales Tools. Bound to loopback only: Cloudflare Tunnel reaches it at http://localhost:7472.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "3000"
+      # SQLite database file, kept on the named volume below.
+      DATABASE_URL: "file:/app/data/dev.db"
+      # Inside Docker, the shared Garage service is reached by its container name (not 127.0.0.1).
+      S3_ENDPOINT: "http://garage:3900"
+      S3_REGION: "garage"
+    ports:
+      - "127.0.0.1:7472:3000"   # host 7472 -> container 3000
+    volumes:
+      - sales_data:/app/data
+    networks:
+      - erasight_storage
+
+volumes:
+  sales_data:
+
+# Shared storage network, created by Erasight-Taskboard's stack (which runs Garage).
+networks:
+  erasight_storage:
+    external: true
+    name: erasight_storage

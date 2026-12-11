@@ -36,7 +36,7 @@ export async function uploadDocument(courseId: string, formData: FormData) {
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  const filePath = await saveUpload(file.name, buffer);
+  const filePath = await saveUpload(file.name, buffer, file.type || "application/octet-stream");
   const extractedText = await extractText(buffer, file.name, file.type);
 
   await db.document.create({
