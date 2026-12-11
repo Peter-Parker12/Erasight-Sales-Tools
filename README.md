@@ -62,7 +62,12 @@ Admins can change the Twenty settings in the tool, so `.env` is only needed for 
 
 - Run with Docker: `docker compose up -d --build`. The app listens on `127.0.0.1:7472` (container port 3000), so it is not reachable from the internet directly.
 - Create the first accounts: `docker compose exec app npx tsx prisma/seed.ts`.
-- Cloudflare Tunnel ingress for this app: `service: http://localhost:7472`.
+- Public address: `https://sales.erasight.net`. Cloudflare Tunnel ingress for it:
+
+  ```yaml
+  - hostname: sales.erasight.net
+    service: http://localhost:7472
+  ```
 - The shared Garage network must exist first: start Erasight-Taskboard's stack once.
 - Files go to the shared Garage storage service, which runs as a Docker service in Erasight-Taskboard. Get the `S3_*` values with `Erasight-Taskboard/deploy/provision-app.sh sales-tools` and put them in `.env`. See `Erasight-Taskboard/docs/STORAGE.md`.
 - Cron example for course sync: `0 * * * * cd /srv/erasight-sales-tools && npm run sync:courses`.

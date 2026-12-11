@@ -13,14 +13,25 @@ function pick(value: FormDataEntryValue | null, allowed: readonly string[]) {
   return allowed.includes(v) ? v : null;
 }
 
-function parseLead(formData: FormData) {
+type ParsedLead = {
+  name: string;
+  email: string | null;
+  phone: string;
+  source: string | null;
+  channel: string | null;
+  leadType: string | null;
+  courseIds: string[];
+};
+type ParseResult = { error: string } | { data: ParsedLead };
+
+function parseLead(formData: FormData): ParseResult {
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const phone = normalizeVnPhone(String(formData.get("phone") ?? ""));
 
-  if (!name) return { error: "Name is required" } as const;
-  if (!phone) return { error: "Enter a valid Vietnamese phone number" } as const;
-  if (email && !isValidEmail(email)) return { error: "Email looks invalid" } as const;
+  if (!name) return { error: "Name is required" };
+  if (!phone) return { error: "Enter a valid Vietnamese phone number" };
+  if (email && !isValidEmail(email)) return { error: "Email looks invalid" };
 
   return {
     data: {
@@ -32,7 +43,7 @@ function parseLead(formData: FormData) {
       leadType: pick(formData.get("leadType"), LEAD_TYPE_OPTIONS),
       courseIds: formData.getAll("courseIds").map(String),
     },
-  } as const;
+  };
 }
 
 export async function createLead(formData: FormData) {
