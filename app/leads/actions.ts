@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { CHANNEL_OPTIONS, LEAD_TYPE_OPTIONS, SOURCE_OPTIONS } from "@/lib/crm-labels";
 import { db } from "@/lib/db";
+import { withParams } from "@/lib/format";
 import { isValidEmail, normalizeVnPhone } from "@/lib/normalize";
 import { syncLeadToTwenty } from "@/lib/twenty";
 
@@ -60,7 +61,7 @@ export async function createLead(formData: FormData) {
     },
   });
   revalidatePath("/leads");
-  redirect(`/leads/${lead.id}`);
+  redirect(withParams("/leads", { lead: lead.id }));
 }
 
 export async function updateLead(leadId: string, formData: FormData) {
@@ -69,7 +70,9 @@ export async function updateLead(leadId: string, formData: FormData) {
   if (!lead || !(user.role === "ADMIN" || lead.ownerId === user.id)) notFound();
 
   const parsed = parseLead(formData);
-  if ("error" in parsed) redirect(`/leads/${leadId}?error=${encodeURIComponent(parsed.error)}`);
+  if ("error" in parsed) {
+    redirect(withParams("/leads", { lead: leadId, edit: "1", error: parsed.error }));
+  }
 
   const { courseIds, ...fields } = parsed.data;
   await db.lead.update({
@@ -81,9 +84,8 @@ export async function updateLead(leadId: string, formData: FormData) {
       courses: { set: courseIds.map((id) => ({ id })) },
     },
   });
-  revalidatePath(`/leads/${leadId}`);
   revalidatePath("/leads");
-  redirect(`/leads/${leadId}`);
+  redirect(withParams("/leads", { lead: leadId }));
 }
 
 export async function pushLeadToTwenty(leadId: string) {
@@ -92,7 +94,6 @@ export async function pushLeadToTwenty(leadId: string) {
   if (!lead || !(user.role === "ADMIN" || lead.ownerId === user.id)) notFound();
 
   await syncLeadToTwenty(leadId);
-  revalidatePath(`/leads/${leadId}`);
   revalidatePath("/leads");
-  redirect(`/leads/${leadId}`);
+  redirect(withParams("/leads", { lead: leadId }));
 }

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import "./globals.css";
 import { currentUser } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { logout } from "@/app/login/actions";
+import { NavLink } from "@/components/nav-link";
+import { leadScope } from "@/lib/views";
 
 export const metadata: Metadata = {
   title: "Erasight Sales Tools",
@@ -10,35 +12,42 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
+  const [leadCount, courseCount] = user
+    ? await Promise.all([db.lead.count({ where: leadScope(user) }), db.course.count()])
+    : [0, 0];
 
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        {user && (
-          <header className="border-b bg-white">
-            <nav className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
-              <Link href="/" className="font-semibold">Erasight Sales</Link>
-              <Link href="/" className="text-sm text-slate-600 hover:text-slate-900">Search</Link>
-              <Link href="/courses" className="text-sm text-slate-600 hover:text-slate-900">Courses</Link>
-              <Link href="/leads" className="text-sm text-slate-600 hover:text-slate-900">Leads</Link>
-              {user.role === "ADMIN" && (
-                <>
-                  <Link href="/admin/settings" className="text-sm text-slate-600 hover:text-slate-900">Settings</Link>
-                  <Link href="/admin/users" className="text-sm text-slate-600 hover:text-slate-900">Users</Link>
-                </>
-              )}
-              <div className="ml-auto flex items-center gap-3 text-sm">
-                <span className="text-slate-500">
+      <body className={user ? "shell" : undefined}>
+        {user ? (
+          <div className="app">
+            <aside className="side">
+              <div className="brand">Erasight Sales</div>
+              <nav className="navs">
+                <NavLink href="/">Search</NavLink>
+                <NavLink href="/leads" count={leadCount}>Leads</NavLink>
+                <NavLink href="/courses" count={courseCount}>Products</NavLink>
+                {user.role === "ADMIN" && (
+                  <>
+                    <NavLink href="/admin/settings">Settings</NavLink>
+                    <NavLink href="/admin/users">Users</NavLink>
+                  </>
+                )}
+              </nav>
+              <div className="foot">
+                <div>
                   {user.name} · {user.role === "ADMIN" ? "Admin" : "Sales agent"}
-                </span>
+                </div>
                 <form action={logout}>
-                  <button className="rounded border px-3 py-1 hover:bg-slate-100">Sign out</button>
+                  <button className="btn">Sign out</button>
                 </form>
               </div>
-            </nav>
-          </header>
+            </aside>
+            <div className="main">{children}</div>
+          </div>
+        ) : (
+          children
         )}
-        <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
       </body>
     </html>
   );

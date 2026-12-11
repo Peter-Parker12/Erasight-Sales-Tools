@@ -12,7 +12,7 @@ export default async function AdminUsersPage({
   const users = await db.user.findMany({ orderBy: [{ active: "desc" }, { createdAt: "asc" }] });
 
   return (
-    <section className="space-y-8">
+    <section className="page space-y-8">
       <div>
         <h1 className="text-2xl font-semibold">Users</h1>
         <p className="text-sm text-slate-500">Admins manage products, documents and scenarios. Agents work their own leads.</p>

@@ -20,7 +20,7 @@ export default async function AdminSettingsPage({
       : "Not set";
 
   return (
-    <section className="max-w-2xl space-y-6">
+    <section className="page max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Settings</h1>
         <p className="text-sm text-slate-500">Connection to your self-hosted Twenty CRM.</p>

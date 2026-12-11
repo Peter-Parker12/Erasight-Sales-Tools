@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -9,6 +10,31 @@ import { deleteUpload, saveUpload } from "@/lib/storage";
 import { syncCourses } from "@/lib/twenty";
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+const PRODUCT_PAGES = ["/", "/leads", "/courses"];
+
+// Product actions run from the Search, Leads and Products pages. On error, send the
+// user back to the page they came from, with the product still selected.
+async function productBack(courseId: string, message: string) {
+  let base = "/courses";
+  let search = "";
+  try {
+    const referer = new URL((await headers()).get("referer") ?? "");
+    if (PRODUCT_PAGES.includes(referer.pathname)) {
+      base = referer.pathname;
+      search = referer.search;
+    }
+  } catch {
+    // No usable referer: fall back to the Products page.
+  }
+  const params = new URLSearchParams(search);
+  params.set("course", courseId);
+  params.set("productError", message);
+  return `${base}?${params.toString()}`;
+}
+
+function revalidateProducts() {
+  for (const path of PRODUCT_PAGES) revalidatePath(path);
+}
 
 export async function syncCoursesFromTwenty() {
   await requireAdmin();
@@ -19,7 +45,7 @@ export async function syncCoursesFromTwenty() {
     const message = error instanceof Error ? error.message : "Sync failed";
     redirect(`/courses?error=${encodeURIComponent(message)}`);
   }
-  revalidatePath("/courses");
+  revalidateProducts();
   redirect(`/courses?synced=${count}`);
 }
 
@@ -29,10 +55,10 @@ export async function uploadDocument(courseId: string, formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
 
   if (!(file instanceof File) || file.size === 0) {
-    redirect(`/courses/${courseId}?error=${encodeURIComponent("Choose a file to upload")}`);
+    redirect(await productBack(courseId, "Choose a file to upload"));
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    redirect(`/courses/${courseId}?error=${encodeURIComponent("File is larger than 25 MB")}`);
+    redirect(await productBack(courseId, "File is larger than 25 MB"));
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -50,7 +76,7 @@ export async function uploadDocument(courseId: string, formData: FormData) {
       uploadedById: user.id,
     },
   });
-  revalidatePath(`/courses/${courseId}`);
+  revalidateProducts();
 }
 
 export async function deleteDocument(courseId: string, documentId: string) {
@@ -60,31 +86,31 @@ export async function deleteDocument(courseId: string, documentId: string) {
     await db.document.delete({ where: { id: documentId } });
     await deleteUpload(doc.filePath);
   }
-  revalidatePath(`/courses/${courseId}`);
+  revalidateProducts();
 }
 
 export async function createScenario(courseId: string, formData: FormData) {
   const user = await requireAdmin();
   const title = String(formData.get("title") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
-  if (!title) redirect(`/courses/${courseId}?error=${encodeURIComponent("Scenario needs a title")}`);
+  if (!title) redirect(await productBack(courseId, "Scenario needs a title"));
 
   await db.scenario.create({ data: { courseId, title, body, createdById: user.id } });
-  revalidatePath(`/courses/${courseId}`);
+  revalidateProducts();
 }
 
 export async function updateScenario(courseId: string, scenarioId: string, formData: FormData) {
   await requireAdmin();
   const title = String(formData.get("title") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
-  if (!title) redirect(`/courses/${courseId}?error=${encodeURIComponent("Scenario needs a title")}`);
+  if (!title) redirect(await productBack(courseId, "Scenario needs a title"));
 
   await db.scenario.update({ where: { id: scenarioId }, data: { title, body } });
-  revalidatePath(`/courses/${courseId}`);
+  revalidateProducts();
 }
 
 export async function deleteScenario(courseId: string, scenarioId: string) {
   await requireAdmin();
   await db.scenario.delete({ where: { id: scenarioId } });
-  revalidatePath(`/courses/${courseId}`);
+  revalidateProducts();
 }
