@@ -122,9 +122,9 @@ body.shell {
   min-height: 0;
   overflow: hidden;
 }
-.pane.list { flex: 1.5; }
-.pane.rec { flex: 1; min-width: 360px; }
-.pane.prod { flex: 1.1; min-width: 380px; }
+.pane.list { flex: 1.2; min-width: 300px; }
+.pane.rec { flex: 1.1; min-width: 440px; }
+.pane.prod { flex: 1; min-width: 380px; }
 .scroll { overflow: auto; flex: 1; min-height: 0; }
 .list-items { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 

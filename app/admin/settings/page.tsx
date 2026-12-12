@@ -3,6 +3,7 @@ import { SETTING, getSetting } from "@/lib/settings";
 import { db } from "@/lib/db";
 import { saveTwentySettings, testTwentySettings } from "./actions";
 import { deleteToneSamples, uploadToneSamples } from "./tone-actions";
+import { uploadProductInfo } from "./ai-info-actions";
 
 export default async function AdminSettingsPage({
   searchParams,
@@ -87,15 +88,19 @@ export default async function AdminSettingsPage({
           </p>
         </div>
 
-        <form action={uploadToneSamples} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+        <form action={uploadToneSamples} className="grid gap-3">
           <input name="file" type="file" required accept=".txt,.md,.csv,.json,.pdf,.docx" className="text-sm" />
-          <select name="courseId" defaultValue="" className="rounded border bg-white px-3 py-2 text-sm">
-            <option value="">All products</option>
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-          <button className="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">Upload</button>
+          <div className="flex flex-wrap items-center gap-3">
+            <select name="courseId" defaultValue="" className="min-w-0 flex-1 rounded border bg-white px-3 py-2 text-sm">
+              <option value="">All products</option>
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            <button className="whitespace-nowrap rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">
+              Upload
+            </button>
+          </div>
         </form>
 
         {groups.size === 0 ? (
@@ -114,6 +119,36 @@ export default async function AdminSettingsPage({
             ))}
           </ul>
         )}
+      </div>
+
+      <div className="space-y-4 rounded-lg border bg-white p-6">
+        <div>
+          <h2 className="font-medium">Product information for the AI</h2>
+          <p className="text-sm text-slate-500">
+            Add the facts the reply assistant may use for a product: prices, schedule, policies and course content.
+            Each entry is also saved as a product document and shows in the product record.
+          </p>
+        </div>
+
+        <form action={uploadProductInfo} className="grid gap-3">
+          <select name="courseId" required defaultValue="" className="rounded border bg-white px-3 py-2 text-sm">
+            <option value="" disabled>Choose a product</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <input name="title" placeholder="Title, e.g. Học phí và lịch khai giảng" className="rounded border px-3 py-2 text-sm" />
+          <textarea
+            name="text"
+            rows={6}
+            placeholder="Paste the product information here, or upload a file below."
+            className="rounded border px-3 py-2 text-sm"
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <input name="file" type="file" accept=".pdf,.docx,.txt,.md" className="text-sm" />
+            <button className="ml-auto rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">Save</button>
+          </div>
+        </form>
       </div>
     </section>
   );
