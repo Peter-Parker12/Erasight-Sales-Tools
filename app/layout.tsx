@@ -4,6 +4,8 @@ import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { logout } from "@/app/login/actions";
 import { NavLink } from "@/components/nav-link";
+import { AssistantButton } from "@/components/assistant";
+import { Suspense } from "react";
 import { leadScope } from "@/lib/views";
 
 export const metadata: Metadata = {
@@ -31,6 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <>
                     <NavLink href="/admin/settings">Settings</NavLink>
                     <NavLink href="/admin/users">Users</NavLink>
+                    <NavLink href="/admin/logs">Chat log</NavLink>
                   </>
                 )}
               </nav>
@@ -44,6 +47,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
             </aside>
             <div className="main">{children}</div>
+            <Suspense fallback={null}>
+              <AssistantButton />
+            </Suspense>
           </div>
         ) : (
           children

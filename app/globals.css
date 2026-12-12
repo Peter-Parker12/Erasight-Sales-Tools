@@ -273,3 +273,46 @@ mark.hit { background: #fef08a; color: inherit; border-radius: 2px; }
 .pane.doc { flex: 1.2; min-width: 360px; }
 .doc-frame { flex: 1; width: 100%; min-height: 0; border: 0; }
 .doc-text { white-space: pre-wrap; font: inherit; font-size: 13px; margin: 0; }
+
+/* ---------- Reply assistant ---------- */
+.assistant-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(16, 24, 40, 0.25);
+  z-index: 40;
+}
+.assistant-fab:hover { background: #1d4ed8; }
+.assistant-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 400px;
+  max-height: 75vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(16, 24, 40, 0.25);
+  z-index: 50;
+}
+.assistant-panel .body { overflow: auto; }
+.draft {
+  white-space: pre-wrap;
+  font-size: 13px;
+  background: #f9fafb;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}

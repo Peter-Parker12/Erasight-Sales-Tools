@@ -9,17 +9,19 @@ datasource db {
 
 // Roles are stored as strings ("ADMIN" | "AGENT") because SQLite has no enums.
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
+  id           String       @id @default(cuid())
+  email        String       @unique
   name         String
   passwordHash String
-  role         String    @default("AGENT")
-  active       Boolean   @default(true)
-  createdAt    DateTime  @default(now())
+  role         String       @default("AGENT")
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
   sessions     Session[]
   documents    Document[]
   scenarios    Scenario[]
-  leads        Lead[]    @relation("LeadOwner")
+  leads        Lead[]       @relation("LeadOwner")
+  toneSamples  ToneSample[]
+  chatLogs     ChatLog[]
 }
 
 model Session {
@@ -33,16 +35,17 @@ model Session {
 
 // Mirror of Twenty's `courses` object. Twenty is the source of truth for names.
 model Course {
-  id          String     @id @default(cuid())
-  twentyId    String     @unique
+  id          String       @id @default(cuid())
+  twentyId    String       @unique
   name        String
-  description String     @default("")
+  description String       @default("")
   startDate   String?
   endDate     String?
   syncedAt    DateTime
   documents   Document[]
   scenarios   Scenario[]
   leads       Lead[]
+  toneSamples ToneSample[]
 }
 
 model Document {
@@ -84,10 +87,10 @@ model Lead {
   id         String   @id @default(cuid())
   name       String
   email      String?
-  phone      String   // E.164, e.g. +84338363418
-  source     String?  // raw Twenty select value, see lib/crm-labels.ts
-  channel    String?  // raw Twenty select value
-  leadType   String?  // raw Twenty select value
+  phone      String // E.164, e.g. +84338363418
+  source     String? // raw Twenty select value, see lib/crm-labels.ts
+  channel    String? // raw Twenty select value
+  leadType   String? // raw Twenty select value
   ownerId    String
   owner      User     @relation("LeadOwner", fields: [ownerId], references: [id])
   courses    Course[]
@@ -96,4 +99,33 @@ model Lead {
   syncError  String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+}
+
+// One example customer conversation, used to copy the tone of good replies.
+// Optionally tied to a product, so examples for that product are preferred.
+model ToneSample {
+  id           String   @id @default(cuid())
+  courseId     String?
+  course       Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  title        String
+  body         String
+  sourceFile   String
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+}
+
+// Every question put to the reply assistant, with the draft it returned (or the error).
+model ChatLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  courseId  String?
+  leadId    String?
+  question  String
+  answer    String
+  sources   String   @default("[]") // JSON list of { kind, id, title }
+  toneCount Int      @default(0)
+  error     String?
+  createdAt DateTime @default(now())
 }

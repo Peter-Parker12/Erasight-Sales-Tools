@@ -23,6 +23,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/prisma ./prisma
 COPY docker-entrypoint.sh ./
+# Claude CLI for the reply assistant. It uses the subscription token in CLAUDE_CODE_OAUTH_TOKEN.
+RUN npm install -g @anthropic-ai/claude-code
 RUN chmod +x docker-entrypoint.sh
 EXPOSE 3000
 ENTRYPOINT ["./docker-entrypoint.sh"]

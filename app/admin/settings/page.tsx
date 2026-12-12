@@ -1,6 +1,8 @@
 import { requireAdmin } from "@/lib/auth";
 import { SETTING, getSetting } from "@/lib/settings";
+import { db } from "@/lib/db";
 import { saveTwentySettings, testTwentySettings } from "./actions";
+import { deleteToneSamples, uploadToneSamples } from "./tone-actions";
 
 export default async function AdminSettingsPage({
   searchParams,
@@ -18,6 +20,23 @@ export default async function AdminSettingsPage({
     : process.env.TWENTY_API_KEY
       ? "Using the value from .env"
       : "Not set";
+
+  const courses = await db.course.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
+  const samples = await db.toneSample.findMany({
+    select: { sourceFile: true, courseId: true, createdAt: true, course: { select: { name: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+  // One row per uploaded file and product.
+  const groups = new Map<
+    string,
+    { sourceFile: string; courseId: string | null; courseName: string | null; count: number }
+  >();
+  for (const s of samples) {
+    const key = `${s.sourceFile}|${s.courseId ?? ""}`;
+    const group = groups.get(key);
+    if (group) group.count++;
+    else groups.set(key, { sourceFile: s.sourceFile, courseId: s.courseId, courseName: s.course?.name ?? null, count: 1 });
+  }
 
   return (
     <section className="page max-w-2xl space-y-6">
@@ -58,6 +77,44 @@ export default async function AdminSettingsPage({
       <form action={testTwentySettings}>
         <button className="rounded border bg-white px-4 py-2 text-sm hover:bg-slate-100">Test connection</button>
       </form>
+
+      <div className="space-y-4 rounded-lg border bg-white p-6">
+        <div>
+          <h2 className="font-medium">Tone samples</h2>
+          <p className="text-sm text-slate-500">
+            Upload example customer conversations. Separate each conversation with a line of three dashes (---). The
+            reply assistant copies the tone of these examples. Use one file per product, or “All products”.
+          </p>
+        </div>
+
+        <form action={uploadToneSamples} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+          <input name="file" type="file" required accept=".txt,.md,.csv,.json,.pdf,.docx" className="text-sm" />
+          <select name="courseId" defaultValue="" className="rounded border bg-white px-3 py-2 text-sm">
+            <option value="">All products</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <button className="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">Upload</button>
+        </form>
+
+        {groups.size === 0 ? (
+          <p className="text-sm text-slate-500">No example conversations uploaded yet.</p>
+        ) : (
+          <ul className="divide-y rounded border">
+            {[...groups.values()].map((g) => (
+              <li key={`${g.sourceFile}-${g.courseId ?? "all"}`} className="flex items-center justify-between gap-4 p-3 text-sm">
+                <span>
+                  {g.sourceFile} · {g.courseName ?? "All products"} · {g.count} conversation(s)
+                </span>
+                <form action={deleteToneSamples.bind(null, g.sourceFile, g.courseId)}>
+                  <button className="text-red-600 hover:underline">Remove</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }
