@@ -12,8 +12,11 @@ export async function authorize(request: Request): Promise<Actor | Response> {
   const expected = process.env.MCP_API_TOKEN;
   if (!expected) return Response.json({ error: "MCP_API_TOKEN is not set on the server" }, { status: 503 });
 
+  // Accept "Authorization: Bearer <token>" (Claude Code) or "x-api-key: <token>" (Claude app
+  // connector headers, which offer x-api-key as a preset name). Both carry the same token.
   const header = request.headers.get("authorization") ?? "";
-  const given = Buffer.from(header.startsWith("Bearer ") ? header.slice(7) : "");
+  const bearer = header.startsWith("Bearer ") ? header.slice(7) : "";
+  const given = Buffer.from(bearer || (request.headers.get("x-api-key") ?? "").trim());
   const want = Buffer.from(expected);
   if (given.length !== want.length || !timingSafeEqual(given, want)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
