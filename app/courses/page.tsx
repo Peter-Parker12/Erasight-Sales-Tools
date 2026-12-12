@@ -2,9 +2,10 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { withParams } from "@/lib/format";
-import { leadScope, loadProduct } from "@/lib/views";
+import { leadScope, loadDocument, loadProduct } from "@/lib/views";
 import { TopBar } from "@/components/top-bar";
 import { ProductPane } from "@/components/product-pane";
+import { DocumentPane } from "@/components/document-pane";
 import { syncCoursesFromTwenty } from "./actions";
 
 type SearchParams = {
@@ -14,6 +15,7 @@ type SearchParams = {
   error?: string;
   productError?: string;
   sq?: string;
+  doc?: string;
 };
 
 // Product list on the left, product record on the right.
@@ -33,6 +35,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
   const list = all.filter((c) => !term || c.name.toLowerCase().includes(term.toLowerCase()));
   const selected = sp.course === "none" ? null : (sp.course ?? list[0]?.id ?? null);
   const product = selected ? await loadProduct(selected, user) : null;
+  const openDoc = sp.doc ? await loadDocument(sp.doc) : null;
 
   const hrefFor = (courseId: string) => withParams("/courses", { q: term, course: courseId });
   const lastSynced = all.reduce<Date | null>(
@@ -113,7 +116,17 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
               closeHref={withParams("/courses", { q: term, course: "none" })}
               productError={sp.productError}
               scenarioQuery={sp.sq}
+              openHref={(docId) => withParams("/courses", { q: term, course: selected ?? undefined, doc: docId })}
               keep={{ q: term, course: selected ?? undefined }}
+            />
+          </section>
+        )}
+
+        {openDoc && (
+          <section className="pane doc">
+            <DocumentPane
+              doc={openDoc}
+              closeHref={withParams("/courses", { q: term, course: selected ?? undefined })}
             />
           </section>
         )}

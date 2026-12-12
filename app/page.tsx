@@ -2,11 +2,12 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { withParams } from "@/lib/format";
-import { loadProduct } from "@/lib/views";
+import { loadDocument, loadProduct } from "@/lib/views";
 import { TopBar } from "@/components/top-bar";
 import { ProductPane } from "@/components/product-pane";
+import { DocumentPane } from "@/components/document-pane";
 
-type SearchParams = { q?: string; course?: string; productError?: string; error?: string; sq?: string };
+type SearchParams = { q?: string; course?: string; productError?: string; error?: string; sq?: string; doc?: string };
 
 type Row = {
   key: string;
@@ -98,6 +99,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const hrefFor = (courseId: string, anchor?: string) =>
     withParams("/", { q: term, course: courseId }) + (anchor ? `#${anchor}` : "");
 
+  const openDoc = sp.doc ? await loadDocument(sp.doc) : null;
   const [product, courses] = await Promise.all([
     selected ? loadProduct(selected, user) : null,
     db.course.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
@@ -148,8 +150,15 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               closeHref={withParams("/", { q: term, course: "none" })}
               productError={sp.productError}
               scenarioQuery={sp.sq}
+              openHref={(docId) => withParams("/", { q: term, course: selected ?? undefined, doc: docId })}
               keep={{ q: term, course: selected ?? undefined }}
             />
+          </section>
+        )}
+
+        {openDoc && (
+          <section className="pane doc">
+            <DocumentPane doc={openDoc} closeHref={withParams("/", { q: term, course: selected ?? undefined })} />
           </section>
         )}
       </div>

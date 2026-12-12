@@ -3,9 +3,10 @@ import { requireUser } from "@/lib/auth";
 import { CHANNEL_LABELS, LEAD_TYPE_LABELS, SOURCE_LABELS, labelOf } from "@/lib/crm-labels";
 import { db } from "@/lib/db";
 import { formatPhone, withParams } from "@/lib/format";
-import { leadScope, loadProduct } from "@/lib/views";
+import { leadScope, loadDocument, loadProduct } from "@/lib/views";
 import { TopBar } from "@/components/top-bar";
 import { ProductPane } from "@/components/product-pane";
+import { DocumentPane } from "@/components/document-pane";
 import { pushLeadToTwenty, updateLead } from "./actions";
 import { LeadForm } from "./lead-form";
 
@@ -17,6 +18,7 @@ type SearchParams = {
   error?: string;
   productError?: string;
   sq?: string;
+  doc?: string;
 };
 
 function StatusChip({ status }: { status: string }) {
@@ -53,6 +55,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   // The product follows the lead's first course unless one was picked. "none" hides the pane.
   const courseId = sp.course === "none" ? null : (sp.course ?? lead?.courses[0]?.id ?? null);
 
+  const openDoc = sp.doc ? await loadDocument(sp.doc) : null;
   const [product, courses] = await Promise.all([
     courseId ? loadProduct(courseId, user) : null,
     db.course.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
@@ -225,8 +228,15 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               closeHref={leadBase({ course: "none" })}
               productError={sp.productError}
               scenarioQuery={sp.sq}
+              openHref={(docId) => leadBase({ course: courseId ?? undefined, doc: docId })}
               keep={{ q: term, lead: lead?.id, course: courseId ?? undefined }}
             />
+          </section>
+        )}
+
+        {openDoc && (
+          <section className="pane doc">
+            <DocumentPane doc={openDoc} closeHref={leadBase({ course: courseId ?? undefined })} />
           </section>
         )}
       </div>

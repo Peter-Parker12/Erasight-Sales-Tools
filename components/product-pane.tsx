@@ -21,6 +21,8 @@ type Props = {
   hrefFor: (courseId: string) => string;
   closeHref: string;
   productError?: string;
+  // Link that opens a document in the viewer pane.
+  openHref: (documentId: string) => string;
   // Keyword typed in the scenario search box (URL param "sq").
   scenarioQuery?: string;
   // Other URL params to keep when the scenario search form is submitted.
@@ -53,6 +55,7 @@ export function ProductPane({
   hrefFor,
   closeHref,
   productError,
+  openHref,
   scenarioQuery,
   keep = {},
 }: Props) {
@@ -100,7 +103,7 @@ export function ProductPane({
           <div key={d.id} id={`doc-${d.id}`} className="card">
             <div className="row-flex">
               <h3>{d.title}</h3>
-              <a className="btn" href={`/documents/${d.id}`} target="_blank">Open</a>
+              <Link className="btn" href={openHref(d.id)}>Open</Link>
               {isAdmin && (
                 <form action={deleteDocument.bind(null, product.id, d.id)}>
                   <button className="btn danger">Delete</button>
