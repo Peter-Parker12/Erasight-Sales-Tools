@@ -21,11 +21,48 @@ type Props = {
   hrefFor: (courseId: string) => string;
   closeHref: string;
   productError?: string;
+  // Keyword typed in the scenario search box (URL param "sq").
+  scenarioQuery?: string;
+  // Other URL params to keep when the scenario search form is submitted.
+  keep?: Record<string, string | undefined>;
 };
 
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Shows text with every occurrence of the search term highlighted.
+function Highlight({ text, term }: { text: string; term: string }) {
+  if (!term) return <>{text}</>;
+  const lower = term.toLowerCase();
+  const parts = text.split(new RegExp(`(${escapeRegExp(term)})`, "gi"));
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.toLowerCase() === lower ? <mark key={i} className="hit">{part}</mark> : <span key={i}>{part}</span>,
+      )}
+    </>
+  );
+}
+
 // The product record shown beside the customer (or on its own, for products).
-export function ProductPane({ product, courses, isAdmin, hrefFor, closeHref, productError }: Props) {
+export function ProductPane({
+  product,
+  courses,
+  isAdmin,
+  hrefFor,
+  closeHref,
+  productError,
+  scenarioQuery,
+  keep = {},
+}: Props) {
   if (!product) return <div className="empty">Select a product.</div>;
+
+  const term = (scenarioQuery ?? "").trim();
+  const lower = term.toLowerCase();
+  const scenarios = term
+    ? product.scenarios.filter((s) => (s.title + " " + s.body).toLowerCase().includes(lower))
+    : product.scenarios;
 
   const facts = [
     product.startDate && `Starts ${product.startDate}`,
@@ -88,9 +125,19 @@ export function ProductPane({ product, courses, isAdmin, hrefFor, closeHref, pro
           </form>
         )}
 
-        <div className="section-h">Scenarios ({product.scenarios.length})</div>
-        {product.scenarios.length === 0 && <div className="muted">No scenarios yet.</div>}
-        {product.scenarios.map((s) => (
+        <div className="section-h">
+          Scenarios ({scenarios.length}
+          {term ? ` of ${product.scenarios.length}` : ""})
+        </div>
+        <form method="GET" className="row-flex">
+          {Object.entries(keep).map(([name, value]) =>
+            value ? <input key={name} type="hidden" name={name} value={value} /> : null,
+          )}
+          <input className="input" name="sq" defaultValue={term} placeholder="Search scenarios by keyword…" />
+          <button className="btn">Search</button>
+        </form>
+        {term && scenarios.length === 0 && <div className="muted">No scenarios match “{term}”.</div>}
+        {scenarios.map((s) => (
           <div key={s.id} id={`scenario-${s.id}`} className="card">
             {isAdmin ? (
               <form action={updateScenario.bind(null, product.id, s.id)} className="form">
@@ -109,8 +156,12 @@ export function ProductPane({ product, courses, isAdmin, hrefFor, closeHref, pro
               </form>
             ) : (
               <>
-                <h3>{s.title}</h3>
-                <p className="scenario-body">{s.body}</p>
+                <h3>
+                  <Highlight text={s.title} term={term} />
+                </h3>
+                <p className="scenario-body">
+                  <Highlight text={s.body} term={term} />
+                </p>
               </>
             )}
           </div>

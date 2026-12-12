@@ -6,7 +6,7 @@ import { loadProduct } from "@/lib/views";
 import { TopBar } from "@/components/top-bar";
 import { ProductPane } from "@/components/product-pane";
 
-type SearchParams = { q?: string; course?: string; productError?: string; error?: string };
+type SearchParams = { q?: string; course?: string; productError?: string; error?: string; sq?: string };
 
 type Row = {
   key: string;
@@ -147,6 +147,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               hrefFor={(id) => hrefFor(id)}
               closeHref={withParams("/", { q: term, course: "none" })}
               productError={sp.productError}
+              scenarioQuery={sp.sq}
+              keep={{ q: term, course: selected ?? undefined }}
             />
           </section>
         )}

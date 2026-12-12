@@ -16,6 +16,7 @@ type SearchParams = {
   edit?: string;
   error?: string;
   productError?: string;
+  sq?: string;
 };
 
 function StatusChip({ status }: { status: string }) {
@@ -223,6 +224,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               hrefFor={(id) => leadBase({ course: id })}
               closeHref={leadBase({ course: "none" })}
               productError={sp.productError}
+              scenarioQuery={sp.sq}
+              keep={{ q: term, lead: lead?.id, course: courseId ?? undefined }}
             />
           </section>
         )}

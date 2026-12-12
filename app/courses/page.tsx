@@ -13,6 +13,7 @@ type SearchParams = {
   synced?: string;
   error?: string;
   productError?: string;
+  sq?: string;
 };
 
 // Product list on the left, product record on the right.
@@ -111,6 +112,8 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
               hrefFor={hrefFor}
               closeHref={withParams("/courses", { q: term, course: "none" })}
               productError={sp.productError}
+              scenarioQuery={sp.sq}
+              keep={{ q: term, course: selected ?? undefined }}
             />
           </section>
         )}

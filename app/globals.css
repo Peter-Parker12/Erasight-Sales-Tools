@@ -267,3 +267,4 @@ a.card:hover { border-color: #b8c0cc; }
 .desc { margin: 0; font-size: 13px; }
 .result-body { margin: 4px 0; font-size: 13px; }
 .scenario-body { white-space: pre-wrap; font-size: 13px; margin: 6px 0 0; }
+mark.hit { background: #fef08a; color: inherit; border-radius: 2px; }
