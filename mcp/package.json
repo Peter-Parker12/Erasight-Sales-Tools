@@ -1,0 +1,17 @@
+{
+  "name": "erasight-sales-tools-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server for managing Sales Tools products, scenarios and documents on the server",
+  "bin": {
+    "erasight-sales-mcp": "server.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}
